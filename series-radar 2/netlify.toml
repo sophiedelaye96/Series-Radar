@@ -6,3 +6,7 @@
 [build.environment]
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
+
+# Moteur Next.js de Netlify (pages serveur, API, server actions)
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
