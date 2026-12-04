@@ -1,0 +1,62 @@
+{
+  "name": "series-radar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SERIES RADAR — Stop searching. Start watching.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "worker": "tsx scripts/worker.ts",
+    "scan": "tsx scripts/scan-once.ts",
+    "digest:daily": "tsx scripts/scan-once.ts daily",
+    "digest:weekly": "tsx scripts/scan-once.ts weekly",
+    "db:generate": "drizzle-kit generate",
+    "vapid": "tsx scripts/generate-vapid.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/make-icons.mjs",
+    "app:ios": "cap add ios && cap sync ios && cap open ios",
+    "app:android": "cap add android && cap sync android && cap open android",
+    "app:sync": "cap sync",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "build:netlify": "npm run db:migrate && next build"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.6.3",
+    "@fontsource-variable/manrope": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@libsql/client": "^0.18.0",
+    "bcryptjs": "^3.0.3",
+    "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
+    "next": "^15.5.29",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.6.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^26.6.11",
+    "@types/node-cron": "^3.0.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
+    "drizzle-kit": "^0.31.11",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}
