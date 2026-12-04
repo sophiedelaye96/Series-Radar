@@ -1,0 +1,60 @@
+# Surveillance des sorties et résumés, exécutés gratuitement par GitHub Actions.
+# Netlify coupe les fonctions au bout de quelques secondes : le passage complet du radar tourne donc ici.
+# Secrets à créer dans GitHub : Settings > Secrets and variables > Actions (voir DEPLOIEMENT-NETLIFY.md).
+name: Radar
+
+on:
+  schedule:
+    - cron: "17 */6 * * *" # passage du radar toutes les 6 h
+    - cron: "3 8 * * *" # résumé quotidien (9 h à Bruxelles en hiver, 10 h en été)
+    - cron: "9 8 * * 1" # résumé hebdomadaire, le lundi
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Tâche à lancer"
+        type: choice
+        options: [scan, daily, weekly]
+        default: scan
+
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+      TMDB_LANGUAGE: fr-FR
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+      VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+      VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      MAIL_FROM: ${{ secrets.MAIL_FROM }}
+      APP_URL: ${{ secrets.APP_URL }}
+    defaults:
+      run:
+        working-directory: "series-radar 2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: "series-radar 2/package-lock.json"
+      - run: npm ci
+      - name: Choisir la tâche
+        id: task
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "name=${{ inputs.task }}" >> "$GITHUB_OUTPUT";
+          elif [ "${{ github.event.schedule }}" = "3 8 * * *" ]; then echo "name=daily" >> "$GITHUB_OUTPUT";
+          elif [ "${{ github.event.schedule }}" = "9 8 * * 1" ]; then echo "name=weekly" >> "$GITHUB_OUTPUT";
+          else echo "name=scan" >> "$GITHUB_OUTPUT"; fi
+      - run: npx tsx scripts/scan-once.ts ${{ steps.task.outputs.name }}
