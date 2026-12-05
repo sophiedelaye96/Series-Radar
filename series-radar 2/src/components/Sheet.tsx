@@ -39,7 +39,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       <div
         ref={panel}
         tabIndex={-1}
-        className="absolute inset-x-0 bottom-0 mx-auto max-h-[88dvh] max-w-lg overflow-y-auto rounded-t-[28px] border-t border-line bg-ink-2 px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-2 shadow-2xl shadow-black outline-none sm:bottom-6 sm:rounded-[28px] sm:border"
+        className="absolute inset-x-0 bottom-0 mx-auto max-h-[88dvh] max-w-lg overflow-y-auto rounded-t-[28px] border-t border-line bg-ink-2 px-5 pb-[calc(env(safe-area-inset-bottom)+20px+var(--badge-space,0px))] pt-2 shadow-2xl shadow-black outline-none sm:bottom-6 sm:rounded-[28px] sm:border"
         style={{
           transform: visible ? `translateY(${drag}px)` : "translateY(100%)",
           transition: startY.current === null ? "transform 320ms var(--ease-out-soft)" : "none",
