@@ -2,6 +2,8 @@
 [build]
   command = "npm run build:netlify"
   publish = ".next"
+  # Toujours construire : le contrôle « rien n'a changé » de Netlify se trompe avec un dossier dont le nom contient un espace
+  ignore = "exit 1"
 
 [build.environment]
   NODE_VERSION = "22"
