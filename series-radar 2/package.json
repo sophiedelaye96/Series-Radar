@@ -20,7 +20,7 @@
     "app:android": "cap add android && cap sync android && cap open android",
     "app:sync": "cap sync",
     "db:migrate": "tsx scripts/migrate.ts",
-    "build:netlify": "npm run db:migrate && next build"
+    "build:netlify": "npm run db:migrate && (node scripts/make-icons.mjs || echo 'icones inchangees') && next build"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.3",
