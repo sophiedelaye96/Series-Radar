@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="fr" style={{ ["--badge-space" as string]: process.env.NEXT_PUBLIC_BADGE_SPACE || "0px" } as React.CSSProperties}>
       <body className="min-h-dvh bg-ink text-fg">
         {children}
         <ServiceWorker />
