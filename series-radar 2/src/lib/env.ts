@@ -13,6 +13,8 @@ export const env = {
   smtpUser: process.env.SMTP_USER || "",
   smtpPass: process.env.SMTP_PASS || "",
   mailFrom: process.env.MAIL_FROM || "SERIES RADAR <radar@example.com>",
+  /** Pays dont on garde les disponibilités streaming (les autres alourdiraient la base inutilement). */
+  providerRegions: (process.env.PROVIDER_REGIONS || "BE,FR,CH,LU,CA,US,GB").split(",").map((r) => r.trim().toUpperCase()),
 };
 
 /** Mode démo : aucune source réelle configurée. Toutes les données affichées sont fictives et signalées. */
