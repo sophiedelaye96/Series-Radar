@@ -1,4 +1,5 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { env } from "./env";
 import { db, parseJson, t } from "./db";
 import type { ShowRow } from "./schema";
 import { getSource, type ShowData } from "./sources";
@@ -40,7 +41,7 @@ export function toRow(data: ShowData): typeof t.shows.$inferInsert {
     languagesJson: JSON.stringify(data.languages),
     networksJson: JSON.stringify(data.networks),
     seasonsJson: JSON.stringify(data.seasonList),
-    providersJson: JSON.stringify(data.providers),
+    providersJson: JSON.stringify(Object.fromEntries(Object.entries(data.providers).filter(([r]) => env.providerRegions.includes(r)))),
     similarIdsJson: JSON.stringify(data.similarIds),
     ...(data.aiTags ? { aiTagsJson: JSON.stringify(data.aiTags) } : {}),
     detailsFetched: true,
@@ -92,6 +93,12 @@ export async function saveShow(data: ShowData) {
   const { id: _id, ...rest } = row;
   void _id;
   await db.insert(t.shows).values(row).onConflictDoUpdate({ target: t.shows.id, set: rest }).run();
+  // Garde le cache mémoire à jour
+  if (corpusCache && data.source === corpusCache.source) {
+    const i = corpusCache.shows.findIndex((s) => s.id === data.id);
+    if (i >= 0) corpusCache.shows[i] = data;
+    else corpusCache.shows.push(data);
+  }
 }
 
 const MAX_AGE_H = 24;
@@ -117,17 +124,55 @@ export async function getShow(id: number, opts: { maxAgeHours?: number; region?:
 export async function ensureShows(ids: number[], opts: { maxAgeHours?: number; region?: string; concurrency?: number; deadline?: number } = {}) {
   const unique = [...new Set(ids)];
   const out: ShowData[] = [];
+  // Un seul aller-retour vers la base pour toutes les séries déjà en cache et encore fraîches
+  const maxAge = (opts.maxAgeHours ?? MAX_AGE_H) * 3600e3;
+  const cached = unique.length ? await db.select().from(t.shows).where(inArray(t.shows.id, unique)).all() : [];
+  const fresh = new Set<number>();
+  for (const r of cached) {
+    if (r.detailsFetched && Date.now() - r.fetchedAt.getTime() < maxAge) {
+      out.push(fromRow(r));
+      fresh.add(r.id);
+    }
+  }
+  const missing = unique.filter((id) => !fresh.has(id));
+  if (!missing.length) return out;
   const conc = opts.concurrency ?? 6;
-  for (let i = 0; i < unique.length; i += conc) {
+  for (let i = 0; i < missing.length; i += conc) {
     if (opts.deadline && Date.now() > opts.deadline) break; // hébergement serverless : on s'arrête avant la limite de temps
-    const batch = await Promise.all(unique.slice(i, i + conc).map((id) => getShow(id, opts)));
+    const batch = await Promise.all(missing.slice(i, i + conc).map((id) => getShow(id, opts)));
     for (const s of batch) if (s) out.push(s);
   }
   return out;
 }
 
-/** Toutes les séries connues de la source active (vivier de recommandation). */
+/**
+ * Toutes les séries connues de la source active (vivier de recommandation).
+ * On ne charge que les colonnes utiles au moteur (pas la liste des saisons),
+ * et on garde le résultat en mémoire quelques minutes : sur Netlify, une même instance sert
+ * plusieurs requêtes d'affilée, ce qui évite de retélécharger tout le catalogue à chaque écran.
+ */
+let corpusCache: { source: string; at: number; shows: ShowData[] } | null = null;
+const CORPUS_TTL = 5 * 60_000;
+
 export async function loadKnownShows(): Promise<ShowData[]> {
-  const rows = await db.select().from(t.shows).where(and(eq(t.shows.source, getSource().id), eq(t.shows.detailsFetched, true))).all();
-  return rows.map(fromRow);
+  const source = getSource().id;
+  if (corpusCache && corpusCache.source === source && Date.now() - corpusCache.at < CORPUS_TTL) return corpusCache.shows;
+  const s = t.shows;
+  const rows = await db
+    .select({
+      id: s.id, source: s.source, name: s.name, originalName: s.originalName, overview: s.overview, posterPath: s.posterPath, backdropPath: s.backdropPath,
+      firstAirDate: s.firstAirDate, lastAirDate: s.lastAirDate, nextEpisodeDate: s.nextEpisodeDate, nextSeasonNumber: s.nextSeasonNumber,
+      nextEpisodeNumber: s.nextEpisodeNumber, lastSeasonAirDate: s.lastSeasonAirDate, status: s.status, inProduction: s.inProduction,
+      seasons: s.seasons, episodes: s.episodes, voteAverage: s.voteAverage, voteCount: s.voteCount, popularity: s.popularity,
+      genresJson: s.genresJson, keywordsJson: s.keywordsJson, castJson: s.castJson, creatorsJson: s.creatorsJson, countriesJson: s.countriesJson,
+      languagesJson: s.languagesJson, networksJson: s.networksJson, providersJson: s.providersJson, aiTagsJson: s.aiTagsJson, similarIdsJson: s.similarIdsJson,
+    })
+    .from(s)
+    .where(and(eq(s.source, source), eq(s.detailsFetched, true)))
+    .all();
+  const shows = rows.map((r) =>
+    fromRow({ ...r, tagline: null, imdbId: null, homepage: null, trailerKey: null, seasonsJson: "[]", detailsFetched: true, fetchedAt: new Date() }),
+  );
+  corpusCache = { source, at: Date.now(), shows };
+  return shows;
 }
