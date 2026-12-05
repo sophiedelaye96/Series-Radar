@@ -13,16 +13,21 @@ export type NotifPrefs = {
 };
 
 export async function ensurePreferences(userId: string) {
+  const existing = await db.select().from(t.preferences).where(eq(t.preferences.userId, userId)).get();
+  if (existing) return existing;
   await db.insert(t.preferences).values({ userId }).onConflictDoNothing().run();
   return (await db.select().from(t.preferences).where(eq(t.preferences.userId, userId)).get())!;
 }
 
 export async function loadUserContext(userId: string) {
-  const user = await db.select().from(t.users).where(eq(t.users.id, userId)).get();
+  // Requêtes lancées en parallèle : chaque aller-retour vers la base compte sur un hébergement distant
+  const [user, prefsRow, userShows, feedback] = await Promise.all([
+    db.select().from(t.users).where(eq(t.users.id, userId)).get(),
+    ensurePreferences(userId),
+    db.select().from(t.userShows).where(eq(t.userShows.userId, userId)).all(),
+    db.select().from(t.feedback).where(eq(t.feedback.userId, userId)).orderBy(asc(t.feedback.createdAt)).all(),
+  ]);
   if (!user) throw new Error(`Utilisateur ${userId} introuvable`);
-  const prefsRow = await ensurePreferences(userId);
-  const userShows = await db.select().from(t.userShows).where(eq(t.userShows.userId, userId)).all();
-  const feedback = await db.select().from(t.feedback).where(eq(t.feedback.userId, userId)).orderBy(asc(t.feedback.createdAt)).all();
   const prefs: UserPrefs = {
     genres: parseJson(prefsRow.genresJson, []),
     blockedGenres: parseJson(prefsRow.blockedGenresJson, []),
