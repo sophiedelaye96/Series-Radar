@@ -49,7 +49,7 @@ const TABS = [
 export function BottomNav() {
   const path = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-ink/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" aria-label="Navigation principale">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-ink/90 pb-[calc(env(safe-area-inset-bottom)+var(--badge-space,0px))] backdrop-blur-xl lg:hidden" aria-label="Navigation principale">
       <div className="mx-auto grid max-w-lg grid-cols-4">
         {TABS.map(({ href, label, icon: Icon }) => {
           const on = isActive(path, href);
