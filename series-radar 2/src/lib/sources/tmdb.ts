@@ -257,7 +257,7 @@ export const tmdbSource: DataSource = {
   async premieres(region, from, to) {
     const base = { "first_air_date.gte": from, "first_air_date.lte": to, sort_by: "popularity.desc", include_null_first_air_dates: "false", watch_region: region };
     // Toutes premières (pas seulement les plus populaires) : plusieurs pages + tri par date
-    const [byPop, byDate] = await Promise.all([pages("/discover/tv", base, 6), pages("/discover/tv", { ...base, sort_by: "first_air_date.desc", "vote_count.gte": 0, with_watch_monetization_types: "flatrate|free|ads" }, 4)]);
+    const [byPop, byDate] = await Promise.all([pages("/discover/tv", base, 4), pages("/discover/tv", { ...base, sort_by: "first_air_date.desc", "vote_count.gte": 0, with_watch_monetization_types: "flatrate|free|ads" }, 2)]);
     return dedupe([...byPop, ...byDate]);
   },
 
@@ -271,12 +271,12 @@ export const tmdbSource: DataSource = {
 
   async candidatePool(region, opts) {
     const lists = await Promise.all([
-      pages("/trending/tv/week", {}, 3),
-      pages("/tv/top_rated", {}, 5),
-      pages("/discover/tv", { sort_by: "popularity.desc", watch_region: region, with_watch_monetization_types: "flatrate", "vote_count.gte": 50 }, 5),
+      pages("/trending/tv/week", {}, 2),
+      pages("/tv/top_rated", {}, 2),
+      pages("/discover/tv", { sort_by: "popularity.desc", watch_region: region, with_watch_monetization_types: "flatrate", "vote_count.gte": 50 }, 3),
       // Pépites : bien notées mais peu de votes
-      pages("/discover/tv", { sort_by: "vote_average.desc", "vote_count.gte": 25, "vote_count.lte": 600, "vote_average.gte": 7.2, watch_region: region, with_watch_monetization_types: "flatrate" }, 5),
-      ...(opts.languages ?? []).slice(0, 4).map((l) => pages("/discover/tv", { with_original_language: l, sort_by: "vote_average.desc", "vote_count.gte": 40 }, 2)),
+      pages("/discover/tv", { sort_by: "vote_average.desc", "vote_count.gte": 25, "vote_count.lte": 600, "vote_average.gte": 7.2, watch_region: region, with_watch_monetization_types: "flatrate" }, 3),
+      ...(opts.languages ?? []).slice(0, 3).map((l) => pages("/discover/tv", { with_original_language: l, sort_by: "vote_average.desc", "vote_count.gte": 40 }, 1)),
       ...(opts.genreIds ?? []).slice(0, 5).map((g) => pages("/discover/tv", { with_genres: g, sort_by: "vote_average.desc", "vote_count.gte": 80 }, 2)),
     ]);
     return dedupe(lists.flat());
