@@ -26,7 +26,7 @@ export function Onboarding({ demo, region: initialRegion, initialShows, initialP
       if (step === 3) {
         await save({ languages: prefs.languages, countries: prefs.countries, people: prefs.people });
         await completeOnboarding();
-        router.push("/");
+        router.push("/?calibrage=1");
         router.refresh();
         return;
       }
