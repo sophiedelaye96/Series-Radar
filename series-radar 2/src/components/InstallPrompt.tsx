@@ -43,7 +43,7 @@ export function InstallPrompt() {
 
   if (!show) return null;
   return (
-    <div className="fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-line bg-ink-2/95 p-3 pl-3.5 shadow-2xl shadow-black backdrop-blur-xl lg:hidden" role="dialog" aria-label="Installer l'application">
+    <div className="fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom)+var(--badge-space,0px))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-line bg-ink-2/95 p-3 pl-3.5 shadow-2xl shadow-black backdrop-blur-xl lg:hidden" role="dialog" aria-label="Installer l'application">
       <img src="/icons/icon-192.png" alt="" className="h-11 w-11 rounded-xl" />
       <div className="min-w-0 flex-1 text-[13px] leading-snug">
         <p className="font-semibold text-fg">Installer Series Radar</p>
