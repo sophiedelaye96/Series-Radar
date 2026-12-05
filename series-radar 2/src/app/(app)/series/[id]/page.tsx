@@ -43,15 +43,17 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
   const show = await getShow(id, { region: user.region, maxAgeHours: 12 });
   if (!show) notFound();
 
-  // Séries similaires : celles fournies par la source, reclassées selon les goûts de l'utilisateur
-  await ensureShows(show.similarIds.slice(0, 16), { region: user.region, maxAgeHours: 24 * 7 });
-  const { engine, ctx } = await buildEngine(user.id);
+  // Tout en parallèle, avec un temps limité pour les séries similaires pas encore en cache
+  const deadline = Date.now() + 3500;
+  const [{ engine, ctx }, similarPoolAll, reviews] = await Promise.all([
+    buildEngine(user.id),
+    ensureShows(show.similarIds.slice(0, 12), { region: user.region, maxAgeHours: 24 * 7, concurrency: 12, deadline }),
+    show.source === "tmdb" ? tmdbReviews(show.id).catch(() => [] as Review[]) : Promise.resolve([] as Review[]),
+  ]);
   const scored = engine.score(show);
   const card = toCard(scored, user.region);
-  const similarPool = (await ensureShows(show.similarIds.slice(0, 16), { region: user.region, maxAgeHours: 24 * 7 })).filter((s) => s.id !== show.id);
-  const similar = engine.rank(similarPool, { limit: 10, includeWatchlist: true, lambda: 0.85 });
+  const similar = engine.rank(similarPoolAll.filter((s) => s.id !== show.id), { limit: 10, includeWatchlist: true, lambda: 0.85 });
   const mine = ctx.userShows.find((u) => u.showId === show.id);
-  const reviews: Review[] = show.source === "tmdb" ? await tmdbReviews(show.id).catch(() => []) : [];
 
   const region = user.region;
   const regionLabel = REGIONS.find((r) => r.code === region)?.label ?? region;
