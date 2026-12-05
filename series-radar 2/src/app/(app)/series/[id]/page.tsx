@@ -267,7 +267,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
       </section>
       {isDemoMode() && <p className="mt-6 px-4 text-xs text-gold sm:px-8 lg:px-12">Fiche fictive générée pour la démonstration.</p>}
       {/* Barre d'action fixe (téléphone) */}
-      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 border-t border-line/60 bg-ink/90 px-4 py-3 backdrop-blur-xl sm:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom)+var(--badge-space,0px))] z-30 border-t border-line/60 bg-ink/90 px-4 py-3 backdrop-blur-xl sm:hidden">
         <FeedbackBar showId={show.id} showName={show.name} genres={card.genres} inWatchlist={card.inWatchlist} variant="bar" />
       </div>
       <p className="mt-2 hidden px-5 text-xs text-dim sm:block sm:px-8 lg:px-12">
