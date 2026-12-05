@@ -7,7 +7,7 @@ import { analyzeTaste } from "@/lib/ai/claude";
 import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { db, parseJson, t } from "@/lib/db";
-import { seedCandidates } from "@/lib/radar/seed";
+import { seedStep } from "@/lib/radar/seed";
 import { signalOf } from "@/lib/reco/engine";
 import { getShow } from "@/lib/shows";
 import { ensurePreferences } from "@/lib/user";
@@ -67,14 +67,12 @@ export async function setUserShow(input: { showId: number; status?: (typeof STAT
   } else {
     await db.insert(t.userShows).values({ userId: user.id, showId: show.id, status, rating: rating ?? null, favorite: input.favorite ?? status === "loved" }).run();
   }
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
 export async function removeUserShow(showId: number) {
   const user = await requireUser();
   await db.delete(t.userShows).where(and(eq(t.userShows.userId, user.id), eq(t.userShows.showId, showId))).run();
-  revalidatePath("/", "layout");
 }
 
 // ─── Retours sur les recommandations ───────────────────────────────
@@ -101,7 +99,6 @@ export async function sendFeedback(input: { showId: number; action: "interested"
     const liked = parseJson<string[]>(prefs.genresJson, []).filter((g) => g !== input.genre);
     await db.update(t.preferences).set({ blockedGenresJson: JSON.stringify([...blocked]), genresJson: JSON.stringify(liked) }).where(eq(t.preferences.userId, user.id)).run();
   }
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -113,7 +110,6 @@ export async function undoFeedback(showId: number) {
   const mine = and(eq(t.userShows.userId, user.id), eq(t.userShows.showId, showId));
   if (last.action === "interested") await db.delete(t.userShows).where(and(mine, eq(t.userShows.status, "want"))).run();
   if (last.action === "seen") await db.delete(t.userShows).where(and(mine, eq(t.userShows.status, "watched"), isNull(t.userShows.rating))).run();
-  revalidatePath("/", "layout");
 }
 
 // ─── Préférences ───────────────────────────────────────────────────
@@ -151,15 +147,18 @@ export async function savePreferences(input: z.infer<typeof Prefs>) {
 export async function completeOnboarding() {
   const user = await requireUser();
   await db.update(t.preferences).set({ onboarded: true }).where(eq(t.preferences.userId, user.id)).run();
-  await seedCandidates(user.id).catch((e) => console.error("[seed]", e));
+  await seedStep(user.id, 0, 4000).catch((e) => console.error("[seed]", e));
   revalidatePath("/", "layout");
   return { ok: true };
 }
 
-export async function refreshCandidates() {
+/** Une étape de recherche de candidats (appelée en boucle par le navigateur, chaque appel reste court). */
+export async function refreshCandidates(step = 0) {
   const user = await requireUser();
-  const n = await seedCandidates(user.id, 120, 7000);
-  revalidatePath("/", "layout");
+  const n = await seedStep(user.id, step, 6000).catch((e) => {
+    console.error("[seed]", e);
+    return 0;
+  });
   return { ok: true, count: n };
 }
 
