@@ -35,7 +35,7 @@ export function Onboarding({ demo, region: initialRegion, initialShows, initialP
     });
 
   return (
-    <main className="mx-auto min-h-dvh max-w-5xl px-4 pb-36 pt-[calc(env(safe-area-inset-top)+16px)] sm:px-8 sm:pt-8">
+    <main className="mx-auto min-h-dvh max-w-5xl px-4 pb-52 pt-[calc(env(safe-area-inset-top)+16px)] sm:px-8 sm:pt-8">
       <header className="flex items-center justify-between">
         <Logo />
         {demo && <span className="rounded-full border border-gold/30 px-3 py-1 text-xs text-gold">Mode démo : séries fictives</span>}
@@ -103,7 +103,7 @@ export function Onboarding({ demo, region: initialRegion, initialShows, initialP
         )}
       </section>
 
-      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg">
+      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/92 pb-[calc(env(safe-area-inset-bottom)+var(--badge-space,0px))] backdrop-blur-lg">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4 sm:px-8">
           <button type="button" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0 || pending} className="text-sm text-muted hover:text-fg disabled:invisible">
             Retour
