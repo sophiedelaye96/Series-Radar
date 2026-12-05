@@ -29,7 +29,7 @@ export async function AppShell({ userId, userName, children }: { userId: string;
         </div>
       </aside>
 
-      <div className="min-w-0 pb-[calc(84px+env(safe-area-inset-bottom))] lg:pb-10">
+      <div className="min-w-0 pb-[calc(84px+env(safe-area-inset-bottom)+var(--badge-space,0px))] lg:pb-10">
         {/* Barre d'app (téléphone) */}
         <header className="sticky top-0 z-40 border-b border-line/50 bg-ink/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
           <div className="flex h-14 items-center justify-between px-4">
