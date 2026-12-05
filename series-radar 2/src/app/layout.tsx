@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Stop searching. Start watching. Ton radar personnel de séries TV.",
   applicationName: "Series Radar",
   manifest: "/manifest.webmanifest",
-  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192" }], apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png?v=2", sizes: "192x192" }], apple: "/icons/apple-touch-icon.png?v=2" },
   appleWebApp: { capable: true, title: "Radar", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };
