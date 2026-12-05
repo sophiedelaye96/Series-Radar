@@ -17,10 +17,12 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
   if (q) {
     try {
       const results = (await getSource().searchShows(q)).slice(0, 12);
-      await ensureShows(results.map((r) => r.id), { region: user.region });
-      const { engine, corpus } = await buildEngine(user.id);
+      const [fetched, { engine }] = await Promise.all([
+        ensureShows(results.map((r) => r.id), { region: user.region, concurrency: 12, deadline: Date.now() + 4000 }),
+        buildEngine(user.id),
+      ]);
       cards = results
-        .map((r) => corpus.find((s) => s.id === r.id))
+        .map((r) => fetched.find((s) => s.id === r.id))
         .filter((s): s is NonNullable<typeof s> => !!s)
         .map((s) => toCard(engine.score(s), user.region));
     } catch (e) {
