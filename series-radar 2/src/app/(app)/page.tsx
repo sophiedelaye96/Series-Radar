@@ -4,16 +4,18 @@ import { CompatRing } from "@/components/CompatRing";
 import { FeedbackBar } from "@/components/FeedbackBar";
 import { Backdrop } from "@/components/Poster";
 import { Rail } from "@/components/Rail";
-import { RefreshButton } from "@/components/RefreshButton";
+import { SeedRunner } from "@/components/SeedRunner";
+import { SEED_STEPS } from "@/lib/radar/seed";
 import { formatDate, formatDateShort, rating, relativeDay } from "@/lib/format";
 import { buildDashboard } from "@/lib/reco/sections";
 import { toCard } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
-export default async function Dashboard() {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ calibrage?: string }> }) {
   const user = await requireOnboardedUser();
   const d = await buildDashboard(user.id);
+  const autoSeed = (await searchParams).calibrage === "1" || d.forYou.length < 6;
   const r = user.region;
   const hero = d.hero ? toCard(d.hero, r) : null;
   const heroShow = d.hero?.show;
@@ -22,6 +24,7 @@ export default async function Dashboard() {
 
   return (
     <div>
+      {autoSeed && <SeedRunner steps={SEED_STEPS} auto />}
       {hero && heroShow ? (
         <section className="relative isolate overflow-hidden">
           <Backdrop path={heroShow.backdropPath} className="absolute inset-0 -z-10 h-full w-full opacity-60" />
@@ -76,7 +79,7 @@ export default async function Dashboard() {
             <Link href="/library" className="rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-ink">
               Ajouter des séries
             </Link>
-            <RefreshButton />
+            <SeedRunner steps={SEED_STEPS} auto={false} />
           </div>
         </section>
       )}
@@ -116,7 +119,7 @@ export default async function Dashboard() {
       <Rail id="gems" title="Les pépites cachées" intro="Peu de votes, peu de bruit, mais une forte compatibilité avec toi." cards={d.gems.map((s) => toCard(s, r))} empty="Pas encore de pépite repérée. Le vivier s'enrichit à chaque passage du radar." />
 
       <p className="mt-6 px-4 text-xs text-dim sm:px-8 lg:px-12">
-        {d.corpusSize} séries analysées. Données {heroShow?.source === "demo" ? "fictives (mode démo)" : "TMDB, disponibilités JustWatch"}. <RefreshButton subtle />
+        {d.corpusSize} séries analysées. Données {heroShow?.source === "demo" ? "fictives (mode démo)" : "TMDB, disponibilités JustWatch"}. <SeedRunner steps={SEED_STEPS} auto={false} />
       </p>
     </div>
   );
